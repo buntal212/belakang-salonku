@@ -1,14 +1,35 @@
 <?php
 
-use App\Http\Controllers\Api\RegisterController;
 use App\Http\Controllers\Api\LoginController;
+use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\RegisterController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', RegisterController::class);
 Route::post('/login', LoginController::class);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'subscription.active'])->group(function () {
+    Route::get('/menus', [MenuController::class, 'index']);
     Route::get('/me', [ProfileController::class, 'show']);
+});
+
+Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [ProfileController::class, 'logout']);
 });
+
+Route::prefix('v1/datasalon')
+    ->name('v1.datasalon.')
+    ->group(base_path('routes/v1/datasalon.php'));
+
+Route::prefix('v1/subscription')
+    ->name('v1.subscription.')
+    ->group(base_path('routes/v1/subscription.php'));
+
+Route::prefix('v1/pelayanansalon')
+    ->name('v1.pelayanansalon.')
+    ->group(base_path('routes/v1/pelayanansalon.php'));
+
+Route::prefix('v1/kasir')
+    ->name('v1.kasir.')
+    ->group(base_path('routes/v1/kasir.php'));

@@ -31,17 +31,26 @@ class LoginController extends Controller
 
         $user = User::where('username', $request->username)->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (! $user || ! Hash::check($request->password, $user->password)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Username atau kata sandi salah.',
             ], 401);
         }
 
-        if (!$user->flaging) {
+        if (! $user->flaging) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Anda sedang tidak aktif.',
+            ], 403);
+        }
+
+        if ($user->username !== 'sa' && ! $user->hasActiveSubscription()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Masa aktif salon telah berakhir.',
+                'code' => 'SUBSCRIPTION_EXPIRED',
+                'expired_at' => $user->subscription_ends_at?->toIso8601String(),
             ], 403);
         }
 

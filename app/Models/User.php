@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -21,6 +22,8 @@ use Laravel\Sanctum\HasApiTokens;
     'password',
     'pass',
     'flaging',
+    'subscription_started_at',
+    'subscription_ends_at',
 ])]
 #[Hidden(['password', 'pass', 'remember_token'])]
 class User extends Authenticatable
@@ -40,6 +43,18 @@ class User extends Authenticatable
             'password' => 'hashed',
             'pass' => 'hashed',
             'flaging' => 'boolean',
+            'subscription_started_at' => 'datetime',
+            'subscription_ends_at' => 'datetime',
         ];
+    }
+
+    public function hasActiveSubscription(): bool
+    {
+        return $this->subscription_ends_at?->isFuture() ?? false;
+    }
+
+    public function pelayananSalons(): HasMany
+    {
+        return $this->hasMany(PelayananSalon::class);
     }
 }
