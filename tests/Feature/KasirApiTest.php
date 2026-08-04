@@ -80,7 +80,12 @@ test('kasir menyimpan pembayaran dan menghitung total serta kembalian di server'
 
     $this->assertDatabaseHas('cashier_payments', ['user_id' => 1, 'total' => 150000]);
     $this->assertDatabaseHas('cashier_payment_items', ['quantity' => 2, 'subtotal' => 150000]);
-    $this->getJson('/api/v1/kasir')->assertOk()->assertJsonCount(1, 'data.payments');
+    $this->getJson('/api/v1/kasir')
+        ->assertOk()
+        ->assertJsonCount(1, 'data.payments')
+        ->assertJsonPath('data.payments.0.items.0.service_name', 'CAT RAMBUT')
+        ->assertJsonPath('data.payments.0.items.0.quantity', 2)
+        ->assertJsonPath('data.payments.0.items.0.subtotal', 150000);
 });
 
 test('kasir menolak pembayaran tunai yang kurang', function () {
