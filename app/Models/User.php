@@ -19,6 +19,8 @@ use Laravel\Sanctum\HasApiTokens;
     'email',
     'phone',
     'address',
+    'receipt_footer_title',
+    'receipt_footer_message',
     'password',
     'pass',
     'flaging',
@@ -41,7 +43,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'pass' => 'hashed',
+            'pass' => 'string',
             'flaging' => 'boolean',
             'subscription_started_at' => 'datetime',
             'subscription_ends_at' => 'datetime',

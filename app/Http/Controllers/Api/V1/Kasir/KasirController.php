@@ -54,7 +54,7 @@ class KasirController extends Controller
         $payments = (clone $baseQuery)
             ->with('items:id,cashier_payment_id,service_name,price,quantity,subtotal')
             ->withCount('items')
-            ->when($isSuperAdmin, fn (Builder $query) => $query->with('user:id,salon_name'))
+            ->when($isSuperAdmin, fn (Builder $query) => $query->with('user:id,salon_name,phone,address,receipt_footer_title,receipt_footer_message'))
             ->latest('paid_at')
             ->simplePaginate($validated['per_page'] ?? 20);
 
@@ -92,7 +92,7 @@ class KasirController extends Controller
             ->withCount('items')
             ->when($request->user()->username !== 'sa', fn (Builder $query) => $query->where('user_id', $request->user()->id))
             ->when($request->user()->username === 'sa', fn (Builder $query) => $query
-                ->with('user:id,salon_name')
+                ->with('user:id,salon_name,phone,address,receipt_footer_title,receipt_footer_message')
                 ->when($validated['salon_id'] ?? null, fn (Builder $query, int $salonId) => $query->where('user_id', $salonId)))
             ->latest('paid_at')
             ->simplePaginate($validated['per_page'] ?? 30);
@@ -108,8 +108,10 @@ class KasirController extends Controller
                 ? ['required', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query->where('username', '!=', 'sa'))]
                 : ['prohibited'],
             'customer_name' => ['nullable', 'string', 'max:255'],
+            'customer_phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+()\-\s]{8,20}$/'],
             'payment_method' => ['required', Rule::in(['cash', 'qris', 'transfer'])],
             'amount_paid' => ['nullable', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.service_id' => ['required', 'integer'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100'],
@@ -140,7 +142,14 @@ class KasirController extends Controller
             ];
         });
 
-        $total = $lines->sum('subtotal');
+        $subtotal = (float) $lines->sum('subtotal');
+        $discount = (float) ($validated['discount'] ?? 0);
+
+        if ($discount > $subtotal) {
+            throw ValidationException::withMessages(['discount' => 'Diskon tidak boleh melebihi subtotal transaksi.']);
+        }
+
+        $total = $subtotal - $discount;
         $amountPaid = $validated['payment_method'] === 'cash'
             ? (float) ($validated['amount_paid'] ?? 0)
             : $total;
@@ -149,14 +158,16 @@ class KasirController extends Controller
             throw ValidationException::withMessages(['amount_paid' => 'Nominal pembayaran kurang dari total transaksi.']);
         }
 
-        $payment = DB::transaction(function () use ($request, $validated, $owner, $lines, $total, $amountPaid) {
+        $payment = DB::transaction(function () use ($request, $validated, $owner, $lines, $subtotal, $discount, $total, $amountPaid) {
             $payment = CashierPayment::create([
                 'user_id' => $owner->id,
                 'created_by' => $request->user()->id,
                 'invoice_number' => 'KSR-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4)),
                 'customer_name' => $validated['customer_name'] ?? null,
+                'customer_phone' => $validated['customer_phone'] ?? null,
                 'payment_method' => $validated['payment_method'],
-                'subtotal' => $total,
+                'subtotal' => $subtotal,
+                'discount' => $discount,
                 'total' => $total,
                 'amount_paid' => $amountPaid,
                 'change_amount' => $amountPaid - $total,
@@ -164,7 +175,7 @@ class KasirController extends Controller
             ]);
             $payment->items()->createMany($lines->all());
 
-            return $payment->load(['items', 'user:id,salon_name'])->loadCount('items');
+            return $payment->load(['items', 'user:id,salon_name,phone,address,receipt_footer_title,receipt_footer_message'])->loadCount('items');
         });
 
         return response()->json([

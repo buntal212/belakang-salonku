@@ -77,7 +77,8 @@ class RegisterController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Registrasi gagal. Silakan coba kembali.',
+                'message' => 'Registrasi gagal.',
+                'error' => $throwable->getMessage(),
             ], 500);
         }
     }

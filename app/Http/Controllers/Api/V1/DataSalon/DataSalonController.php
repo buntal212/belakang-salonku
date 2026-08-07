@@ -30,7 +30,8 @@ class DataSalonController extends Controller
             })
             ->orderBy('salon_name')
             ->simplePaginate($validated['per_page'] ?? 15, [
-                'id', 'username', 'name', 'salon_name', 'email', 'phone', 'address', 'flaging',
+                'id', 'username', 'name', 'salon_name', 'email', 'phone', 'address',
+                'receipt_footer_title', 'receipt_footer_message', 'flaging',
                 'subscription_started_at', 'subscription_ends_at', 'created_at',
             ]);
 

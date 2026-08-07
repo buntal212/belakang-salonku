@@ -12,6 +12,7 @@ Route::post('/login', LoginController::class);
 Route::middleware(['auth:sanctum', 'subscription.active'])->group(function () {
     Route::get('/menus', [MenuController::class, 'index']);
     Route::get('/me', [ProfileController::class, 'show']);
+    Route::put('/v1/settings/receipt', [ProfileController::class, 'updateReceiptSettings']);
 });
 
 Route::middleware('auth:sanctum')->group(function () {
