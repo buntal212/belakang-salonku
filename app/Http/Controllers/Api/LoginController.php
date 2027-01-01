@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\CaptchaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -11,14 +12,18 @@ use Illuminate\Support\Facades\Validator;
 
 class LoginController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, CaptchaService $captcha): JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'username' => ['required', 'string'],
             'password' => ['required', 'string'],
+            'captcha_key' => ['required', 'string'],
+            'captcha_code' => ['required', 'string'],
         ], [
             'username.required' => 'Username wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
+            'captcha_key.required' => 'Kode keamanan (CAPTCHA) belum siap. Muat ulang CAPTCHA.',
+            'captcha_code.required' => 'Kode keamanan (CAPTCHA) wajib diisi.',
         ]);
 
         if ($validator->fails()) {
@@ -26,6 +31,16 @@ class LoginController extends Controller
                 'success' => false,
                 'message' => 'Data login belum lengkap.',
                 'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        if (! $captcha->verify($request->input('captcha_key'), $request->input('captcha_code'))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kode keamanan (CAPTCHA) salah atau sudah kedaluwarsa.',
+                'errors' => [
+                    'captcha_code' => ['Kode keamanan (CAPTCHA) salah atau sudah kedaluwarsa.'],
+                ],
             ], 422);
         }
 

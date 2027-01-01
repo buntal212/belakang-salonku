@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\CaptchaController;
 use App\Http\Controllers\Api\LoginController;
 use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\RegisterController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/captcha', CaptchaController::class);
 Route::post('/register', RegisterController::class);
 Route::post('/login', LoginController::class);
 Route::get('/v1/salons/{salon}/logo', [ProfileController::class, 'showSalonLogo']);

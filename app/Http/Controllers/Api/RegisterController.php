@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Salon;
 use App\Models\User;
+use App\Services\CaptchaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 
 class RegisterController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, CaptchaService $captcha): JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'username' => ['required', 'string', 'min:4', 'max:255', 'unique:users,username'],
@@ -23,6 +24,8 @@ class RegisterController extends Controller
             'phone' => ['required', 'string', 'max:20'],
             'address' => ['required', 'string'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'captcha_key' => ['required', 'string'],
+            'captcha_code' => ['required', 'string'],
         ], [
             'username.required' => 'Username wajib diisi.',
             'username.min' => 'Username minimal 4 karakter.',
@@ -37,6 +40,8 @@ class RegisterController extends Controller
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 6 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak sama.',
+            'captcha_key.required' => 'Kode keamanan (CAPTCHA) belum siap. Muat ulang CAPTCHA.',
+            'captcha_code.required' => 'Kode keamanan (CAPTCHA) wajib diisi.',
         ]);
 
         if ($validator->fails()) {
@@ -44,6 +49,16 @@ class RegisterController extends Controller
                 'success' => false,
                 'message' => 'Data registrasi belum valid.',
                 'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        if (! $captcha->verify($request->input('captcha_key'), $request->input('captcha_code'))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kode keamanan (CAPTCHA) salah atau sudah kedaluwarsa.',
+                'errors' => [
+                    'captcha_code' => ['Kode keamanan (CAPTCHA) salah atau sudah kedaluwarsa.'],
+                ],
             ], 422);
         }
 
