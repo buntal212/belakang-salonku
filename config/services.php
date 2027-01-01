@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'udev' => [
+        'base_url' => env('UDEV_BASE_URL', 'https://apiudev.udumbara.my.id'),
+        'app_code' => env('UDEV_APP_CODE', 'APP0004'),
+        'provider' => env('UDEV_PAYMENT_PROVIDER', 'dana'),
+        'token' => env('UDEV_INTEGRATION_TOKEN', ''),
+        'timeout' => (int) env('UDEV_TIMEOUT', 10),
+        'connect_timeout' => (int) env('UDEV_CONNECT_TIMEOUT', 3),
+    ],
+
 ];

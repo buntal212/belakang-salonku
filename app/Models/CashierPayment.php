@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'created_by', 'invoice_number', 'customer_name', 'customer_phone', 'payment_method', 'subtotal', 'discount', 'total', 'amount_paid', 'change_amount', 'paid_at'])]
+#[Fillable(['user_id', 'salon_id', 'created_by', 'invoice_number', 'customer_name', 'customer_phone', 'payment_method', 'subtotal', 'discount', 'total', 'amount_paid', 'change_amount', 'paid_at'])]
 class CashierPayment extends Model
 {
     protected function casts(): array
@@ -25,6 +25,16 @@ class CashierPayment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function salon(): BelongsTo
+    {
+        return $this->belongsTo(Salon::class);
+    }
+
+    public function createdByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function items(): HasMany

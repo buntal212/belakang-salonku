@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Salon;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,16 +27,16 @@ class RegisterController extends Controller
             'username.required' => 'Username wajib diisi.',
             'username.min' => 'Username minimal 4 karakter.',
             'username.unique' => 'Username sudah digunakan.',
-            'name.required' => 'Nama lengkap owner wajib diisi.',
+            'name.required' => 'Nama pemilik wajib diisi.',
             'salon_name.required' => 'Nama salon wajib diisi.',
-            'email.required' => 'Alamat email wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format alamat email belum benar.',
             'email.unique' => 'Alamat email sudah digunakan.',
             'phone.required' => 'Nomor telepon wajib diisi.',
             'address.required' => 'Alamat salon wajib diisi.',
-            'password.required' => 'Kata sandi wajib diisi.',
-            'password.min' => 'Kata sandi minimal 6 karakter.',
-            'password.confirmed' => 'Konfirmasi kata sandi tidak sama.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 6 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak sama.',
         ]);
 
         if ($validator->fails()) {
@@ -49,23 +50,39 @@ class RegisterController extends Controller
         try {
             $data = $validator->validated();
 
-            $user = DB::transaction(fn () => User::create([
-                'username' => $data['username'],
-                'name' => $data['name'],
-                'salon_name' => $data['salon_name'],
-                'email' => $data['email'],
-                'phone' => $data['phone'],
-                'address' => $data['address'],
-                'password' => $data['password'],
-                'pass' => $data['password'],
-                'flaging' => true,
-            ]));
+            $user = DB::transaction(function () use ($data) {
+                $user = User::create([
+                    'username' => $data['username'],
+                    'role' => 'owner',
+                    'name' => $data['name'],
+                    'salon_name' => $data['salon_name'],
+                    'email' => $data['email'],
+                    'phone' => $data['phone'],
+                    'address' => $data['address'],
+                    'password' => $data['password'],
+                    'pass' => $data['password'],
+                    'flaging' => true,
+                ]);
+
+                $salon = Salon::create([
+                    'owner_id' => $user->id,
+                    'name' => $data['salon_name'],
+                    'phone' => $data['phone'],
+                    'address' => $data['address'],
+                    'is_active' => true,
+                ]);
+
+                $user->active_salon_id = $salon->id;
+                $user->save();
+
+                return $user->fresh();
+            });
 
             return response()->json([
                 'success' => true,
                 'message' => 'Registrasi berhasil. Silakan masuk.',
                 'data' => [
-                    'user' => $user,
+                    'user' => $user->toFrontendArray(),
                 ],
             ], 201);
         } catch (\Throwable $throwable) {

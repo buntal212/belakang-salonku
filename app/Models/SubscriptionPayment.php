@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'user_id', 'duration_days', 'amount', 'paid_at', 'confirmed_at', 'confirmed_by',
+    'user_id', 'salon_id', 'duration_days', 'amount', 'paid_at', 'confirmed_at', 'confirmed_by',
     'reference', 'notes', 'previous_ends_at', 'new_ends_at',
 ])]
 class SubscriptionPayment extends Model
@@ -24,6 +24,11 @@ class SubscriptionPayment extends Model
     }
 
     public function salon(): BelongsTo
+    {
+        return $this->belongsTo(Salon::class, 'salon_id');
+    }
+
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }

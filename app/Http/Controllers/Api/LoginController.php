@@ -45,13 +45,40 @@ class LoginController extends Controller
             ], 403);
         }
 
-        if ($user->username !== 'sa' && ! $user->hasActiveSubscription()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Masa aktif salon telah berakhir.',
-                'code' => 'SUBSCRIPTION_EXPIRED',
-                'expired_at' => $user->subscription_ends_at?->toIso8601String(),
-            ], 403);
+        if (! $user->isSuperAdmin()) {
+            $salon = $user->currentSalon();
+
+            // Jika owner punya beberapa cabang dan cabang aktif sedang nonaktif/habis, pilih cabang lain yang masih aktif
+            if ($user->isOwner() && (! $salon || ! $salon->hasActiveSubscription())) {
+                $activeBranch = $user->ownedSalons()
+                    ->where('is_active', true)
+                    ->where('subscription_ends_at', '>', now())
+                    ->orderBy('id')
+                    ->first();
+
+                if ($activeBranch) {
+                    $user->active_salon_id = $activeBranch->id;
+                    $user->save();
+                    $salon = $activeBranch;
+                }
+            }
+
+            if ($salon && ! $salon->is_active) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Salon sedang dinonaktifkan oleh administrator.',
+                    'code' => 'SALON_INACTIVE',
+                ], 403);
+            }
+
+            if (! $user->hasActiveSubscription()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Masa aktif salon telah berakhir.',
+                    'code' => 'SUBSCRIPTION_EXPIRED',
+                    'expired_at' => ($salon?->subscription_ends_at ?? $user->subscription_ends_at)?->toIso8601String(),
+                ], 403);
+            }
         }
 
         $user->tokens()->delete();
@@ -61,7 +88,7 @@ class LoginController extends Controller
             'success' => true,
             'message' => 'Login berhasil.',
             'data' => [
-                'user' => $user,
+                'user' => $user->fresh()->toFrontendArray(),
                 'token' => $token,
                 'token_type' => 'Bearer',
             ],
